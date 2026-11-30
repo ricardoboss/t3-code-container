@@ -48,6 +48,8 @@ ENV HOME=/home/node \
     DOTNET_CLI_TELEMETRY_OPTOUT=1 \
     FLUTTER_ROOT=/opt/flutter \
     PUB_CACHE=/home/node/.cache/pub \
+    NODE_PATH=/opt/t3/node_modules \
+    CHROMIUM=/opt/t3-browser/chrome-headless-shell \
     PATH="/home/node/.local/bin:/home/node/.dotnet/tools:/opt/tools/current/python/bin:/opt/tools/current/powershell:/opt/tools/current/harnesses/bin:/opt/agent-tools/bin:/opt/flutter/bin:/opt/dotnet:${PATH}"
 
 COPY --chmod=0755 t3-entrypoint.sh /usr/local/bin/t3

@@ -19,6 +19,7 @@
 | Network | curl, wget, CA certificates |
 | Containers | Docker CLI, Buildx, Compose; optional dedicated daemon |
 | Preview | T3's matching headless Chrome, runtime libraries, Liberation/Noto/emoji fonts |
+| Browser scripts | `NODE_PATH` resolves T3's `playwright-core`; `CHROMIUM` is the image's headless Chrome |
 
 `yq` is Debian's jq-based YAML processor. Project-local formatters, test frameworks,
 and language servers remain project dependencies. Corepack includes the pinned
