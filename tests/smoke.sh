@@ -60,6 +60,18 @@ browser="$T3CODE_HOME/tools/chrome-headless-shell/linux64/$browser_version/chrom
 "$browser" --no-sandbox --disable-gpu --dump-dom 'data:text/html,<title>preview-ok</title>' | grep -F preview-ok
 "$browser" --no-sandbox --disable-gpu --screenshot="$scratch/preview.png" 'data:text/html,<h1>preview-ok</h1>'
 test -s "$scratch/preview.png"
+# Agent scripts drive the image's browser through T3's Playwright without a prefix.
+test "$CHROMIUM" = /opt/t3-browser/chrome-headless-shell
+node -e '
+const { chromium } = require("playwright-core");
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
+  const page = await browser.newPage();
+  await page.setContent("<title>playwright-ok</title>");
+  console.log(await page.title());
+  await browser.close();
+})();
+' | grep -F playwright-ok
 python3 -c '
 import ctypes
 for lib in (
