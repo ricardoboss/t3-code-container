@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [v1.0.8] - 2026-11-30
+
 - Set `NODE_PATH` and `CHROMIUM` image-wide so Node scripts can `require("playwright-core")` from T3's modules and launch the image's headless Chrome without a prefix.
 
 ## [v1.0.7] - 2026-11-26
