@@ -30,6 +30,7 @@ services:
       T3CODE_HOST: "127.0.0.1"
       T3CODE_PORT: "3773"
       T3CODE_LOG_LEVEL: ${T3_LOG_LEVEL:-Info}
+      T3_HEALTH_REMOTE_URL: ${T3_HEALTH_REMOTE_URL:-}
       # Avoid each concurrent build spawning one worker per host CPU by default.
       CMAKE_BUILD_PARALLEL_LEVEL: ${T3_BUILD_JOBS:-2}
       MAKEFLAGS: -j${T3_BUILD_JOBS:-2}
@@ -50,18 +51,9 @@ services:
         target: /tmp
     networks: [egress]
     healthcheck:
-      test:
-        - CMD
-        - curl
-        - --fail
-        - --silent
-        - --output
-        - /dev/null
-        - --max-time
-        - "4"
-        - http://127.0.0.1:3773/
+      test: [CMD, /usr/local/bin/check-health]
       interval: 30s
-      timeout: 5s
+      timeout: 20s
       start_period: ${T3_START_PERIOD:-15m}
       retries: 3
     logging:

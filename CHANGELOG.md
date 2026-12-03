@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [v1.0.9] - 2026-12-03
+
+- Check local T3 and its configured T3 Connect or Tailscale route. Both must return the same environment ID. Set `T3_HEALTH_REMOTE_URL` in your existing `.env` when updating the Compose configuration.
+- Add the `check-health` command and document recovery from startup and tunnel failures.
+
 ## [v1.0.8] - 2026-11-30
 
 - Set `NODE_PATH` and `CHROMIUM` image-wide so Node scripts can `require("playwright-core")` from T3's modules and launch the image's headless Chrome without a prefix.

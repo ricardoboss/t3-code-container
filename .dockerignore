@@ -6,5 +6,6 @@
 !versions.env
 !install-image-tools.sh
 !check-tools.sh
+!check-health.sh
 !install-flutter.sh
 !provision-tools.sh

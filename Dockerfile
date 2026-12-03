@@ -55,6 +55,7 @@ ENV HOME=/home/node \
 COPY --chmod=0755 t3-entrypoint.sh /usr/local/bin/t3
 COPY --chmod=0755 setup-tools.sh /usr/local/bin/setup-tools
 COPY --chmod=0755 check-tools.sh /usr/local/bin/check-tools
+COPY --chmod=0755 check-health.sh /usr/local/bin/check-health
 RUN ln -s /usr/local/bin/install-forge-cli.sh /usr/local/bin/install-forge-cli \
     && mkdir -p /workspace/repos /workspace/worktrees /home/node/.t3 /opt/tools \
       /home/node/.local/bin /home/node/.cache \
