@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Update T3 Code to 0.1.18 with its matching preview browser (`159.0.8154.112`).
+- Include common agent CLI and diagnostic tools (`tmux`, `btop`, `bc`, `bsdextrautils`, GNU `time`, `hyperfine`, `strace`, `git-delta`, `just`, `cloc`, `actionlint`, `poppler-utils`), monospace/DejaVu fonts, Ghostty/Kitty terminfo aliases, `/etc/gai.conf` IPv4 precedence, `/etc/tmux.conf` session env scrubbing, and `~/.cargo/bin` + `~/go/bin` on `PATH`.
+- Add `check-tools --doctor` (and `--json`) for offline CDP browser click verification, mount/scratch/cgroup/inotify checks, orphan dev-server scans, and leftover Git `tmp_pack_*` detection.
+- Prune stale files in persistent `/tmp` volumes older than `T3_TMP_RETENTION_DAYS` (default `10`, `0` to disable) on service startup.
+- Support optional bounded swap (`T3_MEMSWAP`), raise `ulimits.nofile.hard` to `1048576`, and document optional host/storage/sysctl/firewall tuning in `docs/operations.md`.
+
 ## [v1.0.9] - 2026-12-03
 
 - Check local T3 and its configured T3 Connect or Tailscale route. Both must return the same environment ID. Set `T3_HEALTH_REMOTE_URL` in your existing `.env` when updating the Compose configuration.

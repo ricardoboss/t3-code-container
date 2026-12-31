@@ -20,17 +20,18 @@ services:
     pids_limit: ${T3_PIDS_LIMIT:-4096}
     cpus: ${T3_CPUS:-4}
     mem_limit: ${T3_MEMORY:-8g}
-    memswap_limit: ${T3_MEMORY:-8g}
+    memswap_limit: ${T3_MEMSWAP:-${T3_MEMORY:-8g}}
     shm_size: ${T3_SHM_SIZE:-512m}
     ulimits:
       nofile:
         soft: 65536
-        hard: 65536
+        hard: 1048576
     environment:
       T3CODE_HOST: "127.0.0.1"
       T3CODE_PORT: "3773"
       T3CODE_LOG_LEVEL: ${T3_LOG_LEVEL:-Info}
       T3_HEALTH_REMOTE_URL: ${T3_HEALTH_REMOTE_URL:-}
+      T3_TMP_RETENTION_DAYS: ${T3_TMP_RETENTION_DAYS:-10}
       # Avoid each concurrent build spawning one worker per host CPU by default.
       CMAKE_BUILD_PARALLEL_LEVEL: ${T3_BUILD_JOBS:-2}
       MAKEFLAGS: -j${T3_BUILD_JOBS:-2}

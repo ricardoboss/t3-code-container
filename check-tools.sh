@@ -1,6 +1,11 @@
 #!/bin/bash
 set -euo pipefail
 
+if [[ ${1:-} == --doctor ]]; then
+  shift
+  exec /usr/bin/python3 /usr/local/lib/t3-container/doctor.py "$@"
+fi
+
 if [[ ${1:-} == --manifest ]]; then
   cat /opt/toolchain/versions.env
   printf '\n# Base runtimes\n'
@@ -14,8 +19,9 @@ if [[ ${1:-} == --manifest ]]; then
 fi
 
 failed=0
-for tool in t3 codex claude opencode grok node npm n pnpm yarn corepack python3 pip pipx uv uvx \
-  ruff dotnet pwsh bash flutter dart docker gh glab git git-lfs rg fd jq yq tree curl wget \
+for tool in t3 codex claude opencode grok node npm n pnpm yarn corepack python python3 pip pipx uv uvx \
+  ruff dotnet pwsh bash flutter dart docker gh glab actionlint git git-lfs delta rg fd jq yq tree \
+  tmux btop bc column hyperfine strace just cloc pdftoppm pdftotext pdfinfo curl wget \
   cmake ninja gcc g++ rustc cargo make pkg-config shellcheck shfmt ps pstree ip dig nc lsof \
   sqlite3 rsync zip unzip xz zstd 7z flock; do
   if location=$(command -v "$tool"); then

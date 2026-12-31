@@ -25,6 +25,14 @@ rm /tmp/uv-install.sh
 INSTALL_BIN_DIR=/opt/agent-tools/bin /usr/local/bin/install-forge-cli.sh gh "$GH_VERSION"
 INSTALL_BIN_DIR=/opt/agent-tools/bin /usr/local/bin/install-forge-cli.sh glab "$GLAB_VERSION"
 
+mkdir -p /tmp/actionlint-install
+curl -fsSL "https://github.com/rhysd/actionlint/releases/download/v$ACTIONLINT_VERSION/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" \
+  -o /tmp/actionlint-install/actionlint.tar.gz
+printf '%s  %s\n' "$ACTIONLINT_SHA256" /tmp/actionlint-install/actionlint.tar.gz | sha256sum -c -
+tar -xzf /tmp/actionlint-install/actionlint.tar.gz -C /tmp/actionlint-install actionlint
+install -m 0755 /tmp/actionlint-install/actionlint /opt/agent-tools/bin/actionlint
+rm -rf /tmp/actionlint-install
+
 mkdir -p /opt/t3 /tmp/t3-install
 cd /tmp/t3-install
 archive="t3-$T3_VERSION-linux-x64.tar.gz"

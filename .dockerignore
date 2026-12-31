@@ -7,5 +7,6 @@
 !install-image-tools.sh
 !check-tools.sh
 !check-health.sh
+!doctor.py
 !install-flutter.sh
 !provision-tools.sh

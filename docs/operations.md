@@ -10,15 +10,15 @@
 | .NET | .NET SDK; global user tools on PATH |
 | Flutter | Flutter and bundled Dart SDK; pre-cached web and test artifacts |
 | Native builds | GCC/G++, Rust/Cargo, Make, CMake, Ninja, pkg-config, gettext; curl, Expat, OpenSSL, ICU, SQLite, libffi and zlib headers |
-| Git/hosting | Git, Git LFS, OpenSSH client, GitHub CLI, GitLab CLI |
-| Files/data | ripgrep, fd, tree, jq, yq, SQLite, rsync, file, patch, less |
+| Git/hosting | Git, Git LFS, git-delta, OpenSSH client, GitHub CLI, GitLab CLI, actionlint |
+| Files/data | ripgrep, fd, tree, jq, yq, SQLite, rsync, file, patch, less, bc, bsdextrautils (`column`), cloc, just, Poppler (`pdftoppm`, `pdftotext`, `pdfinfo`) |
 | Archives | zip/unzip, xz, zstd, 7zip |
 | Shell checks | ShellCheck, shfmt |
-| Shells | Bash (login shell), PowerShell Core (`pwsh`) |
-| Diagnostics | procps, psmisc, iproute2, DNS utilities, netcat, lsof |
-| Network | curl, wget, CA certificates |
+| Shells | Bash (login shell), PowerShell Core (`pwsh`), tmux, Ghostty/Kitty terminfo |
+| Diagnostics | procps, psmisc, iproute2, DNS utilities, netcat, lsof, btop, strace, hyperfine, GNU time, `check-tools --doctor` |
+| Network | curl, wget, CA certificates, IPv4 precedence (`/etc/gai.conf`) |
 | Containers | Docker CLI, Buildx, Compose; optional dedicated daemon |
-| Preview | T3's matching headless Chrome, runtime libraries, Liberation/Noto/emoji fonts |
+| Preview | T3's matching headless Chrome, runtime libraries, Liberation/Noto/Noto Mono/DejaVu/emoji fonts |
 | Browser scripts | `NODE_PATH` resolves T3's `playwright-core`; `CHROMIUM` is the image's headless Chrome |
 
 `yq` is Debian's jq-based YAML processor. Project-local formatters, test frameworks,
@@ -54,7 +54,7 @@ package-manager cache. Flutter writes its cache directly in the tools volume,
 avoiding an image copy plus a second writable cache. This favors smaller image
 downloads over initial startup speed; installed tools still occupy disk space.
 
-User installations in `$HOME/.local/bin` take precedence over image tools, followed
+User installations in `$HOME/.local/bin`, `$HOME/.cargo/bin`, and `$HOME/go/bin` take precedence over image tools, followed
 by .NET global tools, provisioned Python and PowerShell, bundled CLIs, Flutter, and .NET. They are deliberate overrides:
 an existing provider installed there continues to shadow the image after a rebuild.
 Use `check-tools` to see the selected executable; remove an unwanted override with
@@ -116,24 +116,67 @@ When returning to the base stack, stop the daemon using the override first, or u
 
 ## Limits and storage
 
-`.env` controls CPU, memory, PID limits, shared memory, and parallel build jobs.
-Defaults are 4 CPUs, 8 GiB, 4096 PIDs, 512 MiB `/dev/shm`, and two Make/CMake jobs
-per build. These are configurable ceilings, not a tested agent-capacity promise.
-Shared memory counts toward the memory limit when used. Different build tools
-may have their own worker settings.
+`.env` controls CPU, memory, swap ceiling, PID limits, shared memory, parallel build jobs,
+and `/tmp` retention. Defaults are 4 CPUs, 8 GiB RAM (`T3_MEMSWAP` defaults to `T3_MEMORY`
+for no swap), 4096 PIDs, 512 MiB `/dev/shm`, two Make/CMake jobs per build, and 10-day
+`/tmp` cleanup on service startup (`T3_TMP_RETENTION_DAYS=0` disables it). Raising
+`T3_MEMSWAP` slightly above `T3_MEMORY` (for example `10g` with `8g` RAM) absorbs short
+build/linker spikes without letting runaway jobs thrash host swap. File descriptor limits
+are `65536` soft / `1048576` hard.
 
 `init: true` reaps orphan processes; shutdown has a 60-second grace period.
 The container runs as UID/GID 1000 with a read-only image, no capabilities, and
 `no-new-privileges`. Chrome's nested sandbox is disabled; the container is its
 boundary. T3, browsers, and agents share the home, credentials, and workspace.
-Separate untrusted projects into separate stacks. Outbound networking is enabled.
+Separate untrusted projects into separate stacks. Outbound networking is enabled,
+and `/etc/gai.conf` prefers IPv4 so broken IPv6 routes do not stall downloads.
 
 Docker logs rotate. Dependency caches and scratch storage are shared across
-worktrees within this stack; disk usage still needs monitoring. Use native cache
-maintenance (`uv cache prune`, `npm cache clean --force`) when appropriate. Stop
-T3 before removing inactive releases under `/opt/tools/releases` or clearing
-scratch files. Keep the release selected by `/opt/tools/current`. With the Docker override, prune build storage through that
-daemon when needed. No automatic job deletes active builds or worktrees.
+worktrees within this stack; disk usage still needs monitoring. Run
+`docker compose exec -T t3 check-tools --doctor` to inspect browser CDP rendering,
+mount utilization, scratch entry count, inotify/ulimit ceilings, orphan dev servers,
+and leftover Git `tmp_pack_*` files. Use native cache maintenance
+(`uv cache prune`, `npm cache clean --force`, `docker system prune` in DinD) when
+appropriate. Stop T3 before removing inactive releases under `/opt/tools/releases`.
+Keep the release selected by `/opt/tools/current`. No automatic job deletes active
+builds or worktrees.
+
+### Host tuning and optional storage layout
+
+The container runs on any standard Linux filesystem (`ext4`, `xfs`, `btrfs`, `zfs`).
+Optional host and Compose adjustments improve performance and resilience on
+dedicated servers:
+
+- **Same-mount package caches (any filesystem):** By default `/workspace` (host bind)
+  and `/home/node` (`agent-home` volume) are separate mounts, so `pnpm` and `uv`
+  copy files instead of hardlinking. To share one mount across repos, worktrees, and
+  caches, override `PNPM_STORE_DIR`, `UV_CACHE_DIR`, and `PUB_CACHE` under
+  `/workspace/.cache` in a Compose override file. Placing `${T3_WORKSPACE_DIR}` on
+  XFS (`mkfs.xfs -m reflink=1`) or Btrfs/ZFS additionally enables copy-on-write
+  reflinks (`cp --reflink=auto`). Avoid VDO deduplication layers for active build
+  storage.
+- **Dedicated T3 state volume:** Mounting a separate volume or SSD at
+  `/home/node/.t3/userdata` and `/home/node/.t3/runtime` (on the same filesystem so
+  T3's update database backups can use reflinks) keeps T3's SQLite database
+  isolated from full build caches and heavy compile I/O.
+- **Host sysctl limits:** Raise inotify and memory map ceilings in
+  `/etc/sysctl.d/90-t3-host.conf`:
+
+  ```ini
+  fs.inotify.max_user_watches = 524288
+  fs.inotify.max_user_instances = 1024
+  vm.max_map_count = 1048576
+  kernel.panic = 10
+  kernel.panic_on_oops = 1
+  ```
+
+- **CPU governor and power:** On dedicated Linux servers, set the CPU frequency
+  governor to `performance` (avoiding `powersave` throttling during parallel builds),
+  mask host sleep targets, and enable BIOS AC power-loss recovery.
+- **Firewall and Tailscale:** `ufw` does not filter Docker-published container ports;
+  use an `nftables` `inet` ruleset covering both `input` and `forward` chains when
+  exposing services on shared networks. For Tailscale hosts, disable node key expiry
+  in the admin console to prevent 180-day disconnects.
 
 Back up the home and workspace with T3 stopped. `docker compose down` preserves
 volumes; `down --volumes` deletes state, credentials, installed SDKs/harnesses,

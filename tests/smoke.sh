@@ -14,9 +14,24 @@ test "$(pwsh -NoLogo -NoProfile -NonInteractive -Command '$PSVersionTable.PSVers
 # shellcheck disable=SC2016
 test "$(pwsh -NoLogo -NoProfile -NonInteractive -Command '[pscustomobject]@{edition=$PSVersionTable.PSEdition;value=(1..3 | Measure-Object -Sum).Sum} | ConvertTo-Json -Compress')" = '{"edition":"Core","value":6.0}'
 test "$(getent passwd node | cut -d: -f7)" = /bin/bash
-for tool in codex claude opencode grok gh glab uv ruff npm pnpm yarn; do
+for tool in codex claude opencode grok gh glab actionlint uv ruff npm pnpm yarn delta just hyperfine cloc; do
   "$tool" --version
 done
+tmux -V
+pdftoppm -v 2>&1 | grep -i poppler
+infocmp xterm-ghostty > /dev/null
+infocmp xterm-kitty > /dev/null
+grep -Eq '^precedence ::ffff:0:0/96[[:space:]]+100\b' /etc/gai.conf
+grep -Fq 'CLAUDE_CODE_SESSION_ID' /etc/tmux.conf
+case ":$PATH:" in
+  *":$HOME/.cargo/bin:"*) ;;
+  *) echo "Missing ~/.cargo/bin in PATH" >&2; exit 1 ;;
+esac
+case ":$PATH:" in
+  *":$HOME/go/bin:"*) ;;
+  *) echo "Missing ~/go/bin in PATH" >&2; exit 1 ;;
+esac
+check-tools --doctor
 docker compose version
 docker buildx version
 dotnet --list-sdks

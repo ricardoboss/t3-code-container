@@ -22,8 +22,15 @@ RUN apt-get update \
       unzip wget xz-utils zip zstd 7zip zlib1g-dev \
       fd-find tree shellcheck shfmt procps psmisc iproute2 dnsutils \
       netcat-openbsd lsof util-linux yq fontconfig fonts-liberation \
-      fonts-noto-core fonts-noto-color-emoji \
+      fonts-noto-core fonts-noto-mono fonts-noto-color-emoji \
+      fonts-dejavu-core fonts-dejavu-mono \
+      tmux btop bc bsdextrautils time hyperfine strace git-delta just cloc \
+      ncurses-term poppler-utils \
     && ln -s /usr/bin/fdfind /usr/local/bin/fd \
+    && ln -sf /usr/share/terminfo/g/ghostty /usr/share/terminfo/x/xterm-ghostty \
+    && ln -sf /usr/share/terminfo/k/kitty /usr/share/terminfo/x/xterm-kitty \
+    && printf '# Prefer IPv4 on networks with broken IPv6 routes; IPv6 stays available as fallback.\nprecedence ::ffff:0:0/96 100\n' >> /etc/gai.conf \
+    && printf '# Avoid leaking one agent session into other tmux sessions.\nset-environment -gr CLAUDE_CODE_SESSION_ID\nset-environment -gr CODEX_THREAD_ID\nset-environment -gr T3_THREAD_ID\n' > /etc/tmux.conf \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=docker-cli /usr/local/bin/docker /usr/local/bin/docker
@@ -50,12 +57,13 @@ ENV HOME=/home/node \
     PUB_CACHE=/home/node/.cache/pub \
     NODE_PATH=/opt/t3/node_modules \
     CHROMIUM=/opt/t3-browser/chrome-headless-shell \
-    PATH="/home/node/.local/bin:/home/node/.dotnet/tools:/opt/tools/current/python/bin:/opt/tools/current/powershell:/opt/tools/current/harnesses/bin:/opt/agent-tools/bin:/opt/flutter/bin:/opt/dotnet:${PATH}"
+    PATH="/home/node/.local/bin:/home/node/.cargo/bin:/home/node/go/bin:/home/node/.dotnet/tools:/opt/tools/current/python/bin:/opt/tools/current/powershell:/opt/tools/current/harnesses/bin:/opt/agent-tools/bin:/opt/flutter/bin:/opt/dotnet:${PATH}"
 
 COPY --chmod=0755 t3-entrypoint.sh /usr/local/bin/t3
 COPY --chmod=0755 setup-tools.sh /usr/local/bin/setup-tools
 COPY --chmod=0755 check-tools.sh /usr/local/bin/check-tools
 COPY --chmod=0755 check-health.sh /usr/local/bin/check-health
+COPY --chmod=0755 doctor.py /usr/local/lib/t3-container/doctor.py
 RUN ln -s /usr/local/bin/install-forge-cli.sh /usr/local/bin/install-forge-cli \
     && mkdir -p /workspace/repos /workspace/worktrees /home/node/.t3 /opt/tools \
       /home/node/.local/bin /home/node/.cache \

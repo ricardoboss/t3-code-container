@@ -73,6 +73,64 @@ if [ "$(cat "$runtime/versions/$version/.install-complete")" != "$version" ]; th
 fi
 
 if [ "$#" -eq 0 ]; then
+    # Persistent /tmp volumes accumulate stale temp files across long uptimes.
+    # Clean files and emptied directories older than T3_TMP_RETENTION_DAYS before
+    # starting the server, matching Linux's tmpfiles retention (0 disables).
+    retention_days=${T3_TMP_RETENTION_DAYS:-10}
+    case "$retention_days" in
+        ''|*[!0-9]*)
+            echo "Invalid T3_TMP_RETENTION_DAYS: $retention_days" >&2
+            exit 1
+            ;;
+        0) ;;
+        *)
+            scratch_dir=${T3_SCRATCH_DIR:-/tmp}
+            if [ -d "$scratch_dir" ]; then
+                /usr/bin/python3 - "$scratch_dir" "$retention_days" <<'PY' || true
+import os, stat, sys, time
+root, days = sys.argv[1], int(sys.argv[2])
+cutoff = time.time() - days * 86400
+uid = os.getuid()
+dir_mtimes = {}
+for dirpath, dirnames, filenames in os.walk(root, topdown=True, followlinks=False):
+    for d in list(dirnames):
+        p = os.path.join(dirpath, d)
+        try:
+            st = os.lstat(p)
+        except OSError:
+            continue
+        if stat.S_ISLNK(st.st_mode):
+            dirnames.remove(d)
+            if st.st_uid == uid and st.st_mtime < cutoff:
+                try:
+                    os.unlink(p)
+                except OSError:
+                    pass
+        elif st.st_uid == uid:
+            dir_mtimes[p] = st.st_mtime
+        else:
+            dirnames.remove(d)
+for dirpath, dirnames, filenames in os.walk(root, topdown=False, followlinks=False):
+    for name in filenames:
+        p = os.path.join(dirpath, name)
+        try:
+            st = os.lstat(p)
+        except OSError:
+            continue
+        if st.st_uid == uid and (stat.S_ISREG(st.st_mode) or stat.S_ISLNK(st.st_mode)) and st.st_mtime < cutoff:
+            try:
+                os.unlink(p)
+            except OSError:
+                pass
+    if dirpath != root and dir_mtimes.get(dirpath, cutoff) < cutoff:
+        try:
+            os.rmdir(dirpath)
+        except OSError:
+            pass
+PY
+            fi
+            ;;
+    esac
     set -- __service-launcher
 fi
 check-tools > /dev/null
