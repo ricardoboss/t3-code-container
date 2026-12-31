@@ -7,8 +7,8 @@ Requires a Linux amd64 server with Docker Engine, Docker Compose v2, and curl.
    ```sh
    mkdir -p t3-code-container
    cd t3-code-container
-   curl -fsSLO https://raw.githubusercontent.com/ricardoboss/t3-code-container/v1.0.9/compose.yaml
-   curl -fsSL https://raw.githubusercontent.com/ricardoboss/t3-code-container/v1.0.9/.env.example -o .env
+   curl -fsSLO https://raw.githubusercontent.com/ricardoboss/t3-code-container/v1.0.10/compose.yaml
+   curl -fsSL https://raw.githubusercontent.com/ricardoboss/t3-code-container/v1.0.10/.env.example -o .env
    printf '\nT3_HOSTNAME=%s\n' "$(hostname)" >> .env
    sudo install -d -m 0750 -o 1000 -g 1000 \
      /srv/t3-workspace /srv/t3-workspace/repos /srv/t3-workspace/worktrees
@@ -60,7 +60,7 @@ respond with the same environment ID, the next successful check restores
 To enable Docker containers for agents:
 
 ```sh
-curl -fsSLO https://raw.githubusercontent.com/ricardoboss/t3-code-container/v1.0.9/compose.docker.yaml
+curl -fsSLO https://raw.githubusercontent.com/ricardoboss/t3-code-container/v1.0.10/compose.docker.yaml
 docker compose -f compose.yaml -f compose.docker.yaml up -d
 ```
 

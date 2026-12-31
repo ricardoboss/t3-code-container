@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [v1.0.10] - 2027-01-01
+
 - Update T3 Code to 0.1.18 with its matching preview browser (`159.0.8154.112`).
 - Include common agent CLI and diagnostic tools (`tmux`, `btop`, `bc`, `bsdextrautils`, GNU `time`, `hyperfine`, `strace`, `git-delta`, `just`, `cloc`, `actionlint`, `poppler-utils`), monospace/DejaVu fonts, Ghostty/Kitty terminfo aliases, `/etc/gai.conf` IPv4 precedence, `/etc/tmux.conf` session env scrubbing, and `~/.cargo/bin` + `~/go/bin` on `PATH`.
 - Add `check-tools --doctor` (and `--json`) for offline CDP browser click verification, mount/scratch/cgroup/inotify checks, orphan dev-server scans, and leftover Git `tmp_pack_*` detection.
